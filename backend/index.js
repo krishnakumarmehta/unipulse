@@ -96,6 +96,14 @@ function allowRoles(...roles) {
     };
 }
 
+function getRegistrationStatus(event, registered) {
+    if (event.status !== 'active') return 'cancelled';
+    const now = new Date();
+    if (event.date <= now || event.deadline <= now) return 'closed';
+    if (registered >= event.capacity) return 'full';
+    return 'open';
+}
+
 app.get('/', (req, res) => {
     res.send('UniPulse College Event Management API is running');
 });
@@ -175,7 +183,12 @@ app.get('/api/events', async (req, res) => {
         const events = await Event.find(query).populate('organizer', 'name').sort({ date: 1 });
         const data = await Promise.all(events.map(async (event) => {
             const registered = await Registration.countDocuments({ event: event._id, status: 'registered' });
-            return { ...event.toObject(), registered, availableSeats: Math.max(event.capacity - registered, 0) };
+            return {
+                ...event.toObject(),
+                registered,
+                availableSeats: Math.max(event.capacity - registered, 0),
+                registrationStatus: getRegistrationStatus(event, registered)
+            };
         }));
         res.json(data);
     } catch (err) {
@@ -186,6 +199,9 @@ app.get('/api/events', async (req, res) => {
 // EVENT DETAILS
 app.get('/api/events/:id', async (req, res) => {
     try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: 'Invalid event ID' });
+        }
         const event = await Event.findById(req.params.id).populate('organizer', 'name');
         if (!event) return res.status(404).json({ message: 'Event not found' });
         const registered = await Registration.countDocuments({ event: event._id, status: 'registered' });
@@ -201,6 +217,7 @@ app.get('/api/events/:id', async (req, res) => {
             ...event.toObject(),
             registered,
             availableSeats: Math.max(event.capacity - registered, 0),
+            registrationStatus: getRegistrationStatus(event, registered),
             isRegistered
         });
     } catch (err) {
@@ -241,6 +258,9 @@ app.post('/api/events', auth, allowRoles('admin', 'organizer'), async (req, res)
 // UPDATE EVENT - ADMIN CAN UPDATE ALL, ORGANIZER ONLY OWN
 app.put('/api/events/:id', auth, allowRoles('admin', 'organizer'), async (req, res) => {
     try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: 'Invalid event ID' });
+        }
         const event = await Event.findById(req.params.id);
         if (!event) return res.status(404).json({ message: 'Event not found' });
         if (req.user.role === 'organizer' && event.organizer.toString() !== req.user.userId) {
@@ -268,6 +288,9 @@ app.put('/api/events/:id', auth, allowRoles('admin', 'organizer'), async (req, r
 // CANCEL EVENT
 app.patch('/api/events/:id/cancel', auth, allowRoles('admin', 'organizer'), async (req, res) => {
     try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: 'Invalid event ID' });
+        }
         const event = await Event.findById(req.params.id);
         if (!event) return res.status(404).json({ message: 'Event not found' });
         if (req.user.role === 'organizer' && event.organizer.toString() !== req.user.userId) {
@@ -284,6 +307,9 @@ app.patch('/api/events/:id/cancel', auth, allowRoles('admin', 'organizer'), asyn
 // REGISTER FOR EVENT - STUDENTS ONLY
 app.post('/api/events/:id/register', auth, allowRoles('student'), async (req, res) => {
     try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: 'Invalid event ID' });
+        }
         const event = await Event.findById(req.params.id);
         if (!event || event.status !== 'active') return res.status(404).json({ message: 'Event is not available' });
         if (event.date <= new Date()) return res.status(400).json({ message: 'Registration is closed because the event has passed' });
@@ -322,6 +348,9 @@ app.get('/api/registrations/my', auth, allowRoles('student'), async (req, res) =
 // CANCEL OWN REGISTRATION
 app.delete('/api/registrations/:id', auth, allowRoles('student'), async (req, res) => {
     try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: 'Invalid registration ID' });
+        }
         const registration = await Registration.findOne({ _id: req.params.id, student: req.user.userId, status: 'registered' });
         if (!registration) return res.status(404).json({ message: 'Registration not found' });
         const event = await Event.findById(registration.event);
@@ -341,7 +370,12 @@ app.get('/api/manage/events', auth, allowRoles('admin', 'organizer'), async (req
         const events = await Event.find(query).populate('organizer', 'name').sort({ createdAt: -1 });
         const data = await Promise.all(events.map(async (event) => {
             const registered = await Registration.countDocuments({ event: event._id, status: 'registered' });
-            return { ...event.toObject(), registered, availableSeats: Math.max(event.capacity - registered, 0) };
+            return {
+                ...event.toObject(),
+                registered,
+                availableSeats: Math.max(event.capacity - registered, 0),
+                registrationStatus: getRegistrationStatus(event, registered)
+            };
         }));
         res.json(data);
     } catch (err) {
@@ -349,16 +383,26 @@ app.get('/api/manage/events', auth, allowRoles('admin', 'organizer'), async (req
     }
 });
 
-// VIEW ATTENDEES FOR AN EVENT
+// VIEW ATTENDEES FOR AN EVENT (WITH OPTIONAL NAME/EMAIL SEARCH)
 app.get('/api/events/:id/registrations', auth, allowRoles('admin', 'organizer'), async (req, res) => {
     try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: 'Invalid event ID' });
+        }
         const event = await Event.findById(req.params.id);
         if (!event) return res.status(404).json({ message: 'Event not found' });
         if (req.user.role === 'organizer' && event.organizer.toString() !== req.user.userId) {
             return res.status(403).json({ message: 'You can view attendees of your own events only' });
         }
-        const registrations = await Registration.find({ event: event._id, status: 'registered' })
+        let registrations = await Registration.find({ event: event._id, status: 'registered' })
             .populate('student', 'name email').sort({ createdAt: -1 });
+
+        const search = (req.query.search || '').trim().toLowerCase();
+        if (search) {
+            registrations = registrations.filter(item =>
+                `${item.student?.name || ''} ${item.student?.email || ''}`.toLowerCase().includes(search)
+            );
+        }
         res.json(registrations);
     } catch (err) {
         res.status(400).json({ message: 'Invalid event ID' });

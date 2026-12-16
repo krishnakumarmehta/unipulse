@@ -111,6 +111,26 @@ export function getSampleEvents() {
             deadline: daysFromNow(14, 23, 59),
             capacity: 65,
             image: '/images/events/cloud-docker.svg'
+        },
+        {
+            title: 'Intro to Open Source & Git Workflow',
+            description: 'Completed beginner session on Git branching, pull requests, and contributing to campus and global open-source projects.',
+            category: 'Workshop',
+            venue: 'Seminar Hall 1, Academic Block B',
+            date: daysFromNow(-6, 15, 0),
+            deadline: daysFromNow(-8, 23, 59),
+            capacity: 80,
+            image: '/images/events/web-dev.svg'
+        },
+        {
+            title: 'Annual Freshers Cultural Welcome 2026',
+            description: 'Recap of our welcome celebration featuring music, theatre skits, and student club showcases.',
+            category: 'Cultural',
+            venue: 'Main Auditorium',
+            date: daysFromNow(-12, 17, 0),
+            deadline: daysFromNow(-14, 23, 59),
+            capacity: 300,
+            image: '/images/events/acoustic-night.svg'
         }
     ];
 }
