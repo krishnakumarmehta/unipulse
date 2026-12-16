@@ -104,8 +104,34 @@ function getRegistrationStatus(event, registered) {
     return 'open';
 }
 
-app.get('/', (req, res) => {
-    res.send('UniPulse College Event Management API is running');
+app.get('/', async (req, res) => {
+    try {
+        await ensureDatabaseReady();
+        res.json({
+            ok: true,
+            service: 'unipulse-api',
+            message: 'UniPulse College Event Management API is running',
+            database: 'MongoDB Atlas',
+            dbState: mongoose.connection.readyState
+        });
+    } catch (err) {
+        res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+app.get('/api', async (req, res) => {
+    try {
+        await ensureDatabaseReady();
+        res.json({
+            ok: true,
+            service: 'unipulse-api',
+            message: 'UniPulse College Event Management API is running',
+            database: 'MongoDB Atlas',
+            dbState: mongoose.connection.readyState
+        });
+    } catch (err) {
+        res.status(500).json({ ok: false, error: err.message });
+    }
 });
 
 app.get('/api/health', async (req, res) => {
