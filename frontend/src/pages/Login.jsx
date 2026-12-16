@@ -117,26 +117,16 @@ function Login({ setUser }) {
                                 </button>
                             </form>
 
-                            <div className="auth-divider"><span>QUICK DEMO ACCESS</span></div>
+                            <div className="auth-divider"><span>OR</span></div>
 
-                            <div className="demo-btn-grid">
-                                <button
-                                    type="button"
-                                    className="btn login-demo-btn"
-                                    onClick={() => quickDemo('admin@college.edu', 'Admin@123')}
-                                    disabled={loading}
-                                >
-                                    <i className="bi bi-shield-lock"></i> Admin Demo
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn login-demo-btn student-demo"
-                                    onClick={() => quickDemo('aarav.sharma@college.edu', 'Student@123')}
-                                    disabled={loading}
-                                >
-                                    <i className="bi bi-mortarboard"></i> Student Demo
-                                </button>
-                            </div>
+                            <button
+                                type="button"
+                                className="btn login-demo-btn w-100"
+                                onClick={() => quickDemo('admin@college.edu', 'Admin@123')}
+                                disabled={loading}
+                            >
+                                <i className="bi bi-shield-lock"></i> Admin / Teacher Demo
+                            </button>
 
                             <p className="login-clean-footer text-center mb-0">
                                 New to UniPulse? <Link to="/signup">Create a student account</Link>

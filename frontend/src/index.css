@@ -636,24 +636,18 @@ h1, h2, h3, h4, h5, h6, .display-font {
     padding: 0 12px;
 }
 
-.demo-btn-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-}
-
 .login-demo-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
+    gap: 8px;
     background: var(--surface-soft);
     color: var(--primary-dark);
     border: 1px solid #99f6e4;
     border-radius: 10px;
-    padding: 10px 12px;
+    padding: 11px 14px;
     font-weight: 700;
-    font-size: 13px;
+    font-size: 13.5px;
     transition: all 0.16s ease;
 }
 
@@ -661,17 +655,6 @@ h1, h2, h3, h4, h5, h6, .display-font {
     background: #ccfbf1;
     border-color: var(--primary);
     color: var(--ink);
-}
-
-.login-demo-btn.student-demo {
-    background: #fff7ed;
-    color: #c2410c;
-    border-color: #fed7aa;
-}
-
-.login-demo-btn.student-demo:hover {
-    background: #ffedd5;
-    border-color: var(--accent);
 }
 
 .login-clean-footer {
@@ -1317,9 +1300,6 @@ h1, h2, h3, h4, h5, h6, .display-font {
     }
     .login-clean-box {
         padding: 24px 20px;
-    }
-    .demo-btn-grid {
-        grid-template-columns: 1fr;
     }
     .dashboard-hero {
         padding: 26px 22px;
